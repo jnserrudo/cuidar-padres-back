@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  MEMBER
+  COMMUNITY_SUPERVISOR
+  ADMIN
+}
+
+model User {
+  id                   String    @id @default(uuid())
+  username             String    @unique
+  email                String    @unique
+  passwordHash         String
+  role                 Role      @default(MEMBER)
+  nombre               String
+  apellido             String
+  zonaAsignada         String?   // Only for COMMUNITY_SUPERVISOR
+  resetPasswordToken   String?
+  resetPasswordExpires DateTime?
+  createdAt            DateTime  @default(now())
+}
+
+model Location {
+  id           String        @id @default(uuid())
+  type         String        // "PROVINCIA" or "ZONA"
+  name         String        @unique
+  description  String?       @db.Text // Descripción adicional de la zona (ej: barrios que abarca)
+  whatsappUrl  String?       // Link del grupo de WhatsApp para esta zona
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  applications Application[] // Relación inversa
+}
+
+model EmailTemplate {
+  id        String   @id @default(uuid())
+  motivo    String   @unique // "RECHAZO", "APROBACION", "BIENVENIDA"
+  subject   String
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PressArticle {
+  id          String   @id @default(uuid())
+  title       String
+  url         String
+  description String   @db.Text
+  imageUrl    String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+}
+
+model Application {
+  id                   String    @id @default(uuid())
+  clientSubmissionId   String?   @unique
+  createdAt            DateTime  @default(now())
+  status               String    @default("NEW")
+  nombre               String
+  apellido             String
+  dni                  String?
+  email                String
+  telefono             String
+  provincia            String?
+  // Zona de texto libre original (del Excel o el formulario)
+  zonaPersonaCuidada   String?
+  // FK a la zona canónica. Si la zona original no se reconoce, se asigna "Otros".
+  locationId           String?
+  location             Location? @relation(fields: [locationId], references: [id])
+  necesidades          String[]
+  motivacion           String?   @db.Text
+  aceptaNormas         Boolean   @default(true)
+  ofreceServicios      Boolean   @default(false)
+  tipoServicio         String?
+  sugerencias          String?   @db.Text
+  adminNotes           String?   @db.Text
+  riskFlags            String[]
+  inProgressAt         DateTime?
+  inProgressBy         String?
+  reviewedBy           String?
+  approvedAt           DateTime?
+  rejectedAt           DateTime?
+  inviteSentAt         DateTime?
+  inviteSentBy         String?
+  memberJoinedAt       DateTime?
+}
+
+model Webinar {
+  id            String   @id @default(uuid())
+  createdAt     DateTime @default(now())
+  title         String
+  youtubeUrl    String
+  youtubeId     String?
+  description   String?  @db.Text
+  specialGuests String?
+  addedBy       String?
+}
+
+model Announcement {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  title     String
+  summary   String?  @db.Text
+  body      String   @db.Text
+  location  String?
+  addedBy   String?
+}
+
