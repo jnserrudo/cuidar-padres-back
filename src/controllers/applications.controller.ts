@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from '../middleware/auth';
+import { sendEmail } from '../lib/email';
 
 // GET /api/applications
 export const getApplications = async (req: AuthRequest, res: Response): Promise<void> => {
@@ -75,6 +76,35 @@ export const bulkUpdateApplications = async (req: AuthRequest, res: Response): P
     where: { id: { in: ids } },
     data: { status, ...(adminNotes ? { adminNotes } : {}), ...dateField },
   });
+
+  // Enviar correos según el estado y la plantilla
+  try {
+    const appsToContact = await prisma.application.findMany({
+      where: { id: { in: ids } },
+      select: { email: true, nombre: true }
+    });
+
+    let motivo = null;
+    if (status === 'REJECTED') motivo = 'RECHAZO';
+    if (status === 'APPROVED') motivo = 'APROBACION';
+    if (status === 'INVITE_SENT') motivo = 'BIENVENIDA';
+
+    if (motivo) {
+        const template = await prisma.emailTemplate.findUnique({ where: { motivo } });
+        if (template) {
+            for (const app of appsToContact) {
+                // Reemplazamos {nombre} por el nombre real de la persona
+                const body = template.body.replace(/\{nombre\}/g, app.nombre);
+                await sendEmail(app.email, template.subject, body);
+            }
+        } else {
+            console.warn(`[Email] Plantilla para ${motivo} no encontrada. No se enviaron correos.`);
+        }
+    }
+  } catch (error) {
+    console.error('[Email] Error al procesar correos masivos:', error);
+  }
+
   res.json({ updated: result.count });
 };
 

@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import { prisma } from '../lib/prisma';
 import { signToken } from '../lib/jwt';
+import { sendEmail } from '../lib/email';
 
 // POST /api/auth/login
 export const login = async (req: Request, res: Response): Promise<void> => {
@@ -64,11 +65,19 @@ export const forgotPassword = async (req: Request, res: Response): Promise<void>
       where: { id: user.id },
       data: { resetPasswordToken: token, resetPasswordExpires: expires },
     });
-    // TODO: send email with reset link using nodemailer
-    // For now, return token in dev — replace with email sending
-    console.log(`[DEV] Reset token for ${email}: ${token}`);
+    
+    const resetUrl = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+    const html = `
+      <h2>Recuperación de Contraseña</h2>
+      <p>Has solicitado restablecer tu contraseña. Haz clic en el siguiente enlace para crear una nueva:</p>
+      <a href="${resetUrl}">${resetUrl}</a>
+      <p><em>Este enlace es válido por 1 hora. Si no solicitaste este cambio, puedes ignorar este correo.</em></p>
+    `;
+    await sendEmail(user.email, 'Restablecimiento de Contraseña', html);
+    
     res.json({ message: 'Si el email existe, recibirás un correo.' });
-  } catch {
+  } catch (error) {
+    console.error('[Auth] Error en forgot-password:', error);
     res.status(500).json({ error: 'Error interno' });
   }
 };

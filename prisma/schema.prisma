@@ -32,10 +32,41 @@ model Location {
   type         String        // "PROVINCIA" or "ZONA"
   name         String        @unique
   description  String?       @db.Text // Descripción adicional de la zona (ej: barrios que abarca)
-  whatsappUrl  String?       // Link del grupo de WhatsApp para esta zona
+  whatsappUrl  String?       // DEPRECATED: Mantener por compatibilidad, usar whatsappGroups
   isActive     Boolean       @default(true)
   createdAt    DateTime      @default(now())
   applications Application[] // Relación inversa
+  whatsappGroups LocationWhatsAppGroup[] // Relación con grupos de WhatsApp
+}
+
+model WhatsAppGroup {
+  id          String   @id @default(uuid())
+  name        String   // "GBA Zona Norte - Grupo 1"
+  url         String   // URL del grupo de WhatsApp
+  capacity    Int      @default(1000) // Capacidad máxima del grupo
+  currentSize Int      @default(0)    // Cantidad actual de miembros
+  isActive    Boolean  @default(true)
+  notes       String?  @db.Text       // Notas adicionales
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relación con ubicaciones
+  locations LocationWhatsAppGroup[]
+}
+
+model LocationWhatsAppGroup {
+  locationId      String
+  whatsappGroupId String
+  priority        Int      @default(1) // Orden de asignación (1 = primero)
+  assignedAt      DateTime @default(now())
+  assignedBy      String?  // Usuario que asignó
+  
+  location      Location      @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  whatsappGroup WhatsAppGroup @relation(fields: [whatsappGroupId], references: [id], onDelete: Cascade)
+  
+  @@id([locationId, whatsappGroupId])
+  @@index([locationId])
+  @@index([whatsappGroupId])
 }
 
 model EmailTemplate {
@@ -89,6 +120,8 @@ model Application {
   inviteSentAt         DateTime?
   inviteSentBy         String?
   memberJoinedAt       DateTime?
+  contactedAt          DateTime? // Para estado CONTACTADO
+  contactedBy          String?   // Quién contactó
 }
 
 model Webinar {

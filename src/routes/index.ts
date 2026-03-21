@@ -2,6 +2,7 @@ import { Router } from 'express';
 import * as auth from '../controllers/auth.controller';
 import * as apps from '../controllers/applications.controller';
 import * as res from '../controllers/resources.controller';
+import * as whatsapp from '../controllers/whatsapp.controller';
 import { authenticate, requireAdmin, requireAdminOrSupervisor } from '../middleware/auth';
 
 const router = Router();
@@ -26,6 +27,17 @@ router.get('/locations', res.getLocations); // public for form selects
 router.post('/locations', authenticate, requireAdmin, res.createLocation);
 router.patch('/locations/:id', authenticate, requireAdmin, res.updateLocation);
 router.delete('/locations/:id', authenticate, requireAdmin, res.deleteLocation);
+
+// ── WHATSAPP GROUPS ─────────────────────────────────────────
+router.get('/whatsapp-groups', authenticate, requireAdminOrSupervisor, whatsapp.getWhatsAppGroups);
+router.get('/whatsapp-groups/:id', authenticate, requireAdminOrSupervisor, whatsapp.getWhatsAppGroup);
+router.post('/whatsapp-groups', authenticate, requireAdmin, whatsapp.createWhatsAppGroup);
+router.patch('/whatsapp-groups/:id', authenticate, requireAdmin, whatsapp.updateWhatsAppGroup);
+router.delete('/whatsapp-groups/:id', authenticate, requireAdmin, whatsapp.deleteWhatsAppGroup);
+router.post('/whatsapp-groups/:id/assign-locations', authenticate, requireAdmin, whatsapp.assignLocationsToGroup);
+router.delete('/whatsapp-groups/:id/unassign-location/:locationId', authenticate, requireAdmin, whatsapp.unassignLocationFromGroup);
+router.patch('/whatsapp-groups/bulk-update-url', authenticate, requireAdmin, whatsapp.bulkUpdateWhatsAppUrl);
+router.get('/locations/:id/whatsapp-groups', authenticate, requireAdminOrSupervisor, whatsapp.getLocationWhatsAppGroups);
 
 // ── EMAIL TEMPLATES (ABM) ───────────────────────────────────
 router.get('/email-templates', authenticate, requireAdmin, res.getEmailTemplates);
