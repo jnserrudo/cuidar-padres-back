@@ -109,7 +109,7 @@ export const assignLocationsToGroup = async (req: AuthRequest, res: Response) =>
   try {
     const { locationIds, priority } = req.body;
     const groupId = req.params.id;
-    const adminEmail = req.user?.email || 'system';
+    const adminEmail = (req.user as any)?.email || 'system';
 
     if (!Array.isArray(locationIds) || locationIds.length === 0) {
       res.status(400).json({ error: 'locationIds debe ser un array no vacío' });
@@ -192,7 +192,7 @@ export const bulkUpdateWhatsAppUrl = async (req: AuthRequest, res: Response) => 
       message: 'URL actualizada correctamente',
       group: updated,
       affectedLocations: affectedLocations.length,
-      locations: affectedLocations.map(l => l.location.name)
+      locations: affectedLocations.map((l: any) => l.location.name)
     });
   } catch (error) {
     res.status(400).json({ error: 'Error al actualizar URL' });
@@ -210,7 +210,7 @@ export const getLocationWhatsAppGroups = async (req: Request, res: Response) => 
       orderBy: { priority: 'asc' }
     });
     
-    res.json(groups.map(g => ({
+    res.json(groups.map((g: any) => ({
       ...g.whatsappGroup,
       priority: g.priority,
       assignedAt: g.assignedAt,
